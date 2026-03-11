@@ -1,0 +1,96 @@
+  目标定义
+
+  1. 主目标：验证 ITM 连续分数 能稳定指导 z 优化并提升图文匹配。
+  2. 次目标：确定可用默认配置（score_type/lr/steps/正则）。
+  3. 交付物：可复现实验结果、默认超参、可直接运行脚本。
+
+  第 1 阶段：可重复基线（今天先做）
+
+  1. 固定脚本与路径：
+
+  - 脚本：gen1/run_albef_itm_smoke.py
+  - 核心实现：gen1/albef_gen_i.py
+
+  2. 跑 3 次同 prompt 不同 seed（如 0/1/2）：
+
+  python3 gen1/run_albef_itm_smoke.py --steps 100 --save_every 20 --seed 0 --text "a photo of a dog" --outdir /mnt/data/wzh/GG/phase1_output_albef_itm/dog_seed0
+  python3 gen1/run_albef_itm_smoke.py --steps 100 --save_every 20 --seed 1 --text "a photo of a dog" --outdir /mnt/data/wzh/GG/phase1_output_albef_itm/dog_seed1
+  python3 gen1/run_albef_itm_smoke.py --steps 100 --save_every 20 --seed 2 --text "a photo of a dog" --outdir /mnt/data/wzh/GG/phase1_output_albef_itm/dog_seed2
+
+  3. 通过标准：
+
+  - metrics.csv 中末步 score_mean 高于首步。
+  - grad_norm 全程大部分步数 > 0。
+  - 图像无明显崩坏（纯噪声/纯色块）。
+
+  第 2 阶段：目标函数对照（margin vs prob）
+
+  1. 同一 prompt、同一 seed，分别跑：
+
+  - --score_type margin
+  - --score_type prob
+
+  2. 对比维度：
+
+  - 收敛速度（前 30 步分数提升斜率）
+  - 最终分数
+  - 稳定性（曲线波动）
+  - 图像观感
+
+  3. 决策规则：
+
+  - 默认优先选 margin，除非 prob 在稳定性和结果上明显更好。
+
+  第 3 阶段：超参网格（小规模）
+
+  1. 只测关键超参：
+
+  - lr: 0.03 / 0.1 / 0.2
+  - steps: 100 / 200
+
+  2. 每组至少 2 个 seed。
+  3. 产出：
+
+  - 一份“推荐默认值”，例如 score_type=margin, lr=0.1, steps=200。
+
+  第 4 阶段：文本泛化验证
+
+  1. 用 6 类 prompt（每类至少 2 条）：
+
+  - 单对象（dog）
+  - 对象+属性（red car）
+  - 对象+关系（cat on a chair）
+  - 场景（a street at night）
+  - 风格（oil painting of a castle）
+  - 长句描述
+
+  2. 通过标准：
+
+  - 各类都能出现分数上升趋势。
+  - 不只在单一 prompt 有效。
+
+  第 5 阶段：失败模式与增强
+
+  1. 若出现“分数升高但图像变差”，加正则（建议顺序）：
+
+  - TV loss
+  - 弱 CLIP 约束（小权重）
+
+  2. 目标改为组合损失：
+
+  - L = -ITM_margin + λ_tv * TV (+ λ_clip * L_clip)
+
+  3. 重复第 1/2 阶段，确认是否提升稳定性和视觉质量。
+
+  第 6 阶段：工程化落地
+
+  1. 固化默认配置到脚本参数默认值。
+  2. 输出标准实验目录结构（每次运行必产）：
+
+  - metrics.csv
+  - iter_*.png
+  - run_args.json（建议加）
+
+  3. 增加一条回归测试：小步数运行后分数应提升（容忍小波动）。
+
+  ———

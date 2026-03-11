@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+
+# Local env/editor
+.vscode/
+.idea/
+.DS_Store
+
+# Large runtime assets
+checkpoint/
+data/
+data_annotation/
+std_eval_idx/
+output/
+outputs/
+gen1/datapool/
+
+# Model/data binaries
+*.pth
+*.pt
+*.ckpt
+*.npy
+
+# Logs and temporary artifacts
+*.log
+*.tmp
+*.swp
+
+# Embedded / external repos and build outputs
+taming-transformers/
+*.egg-info/
+build/
+dist/
+
+# Keep source, ignore caches inside subdirs
+**/__pycache__/
